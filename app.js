@@ -54,6 +54,11 @@ function fmt(n) {
   return "KSh " + Number(n).toLocaleString("en-KE");
 }
 
+// Escape server-provided text before it is placed into innerHTML (prevents stored XSS)
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 function initials(name) {
   return name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
 }
@@ -72,7 +77,7 @@ function paymentBadgeClass(payment) {
 }
 
 function statusBadgeClass(status) {
-  return "badge badge-" + status;
+  return "badge badge-" + esc(status);
 }
 
 function svgIcon(path) {
@@ -211,11 +216,11 @@ function renderDashboard() {
 
   document.getElementById("dash-payments").innerHTML = recent.map(p => `
     <tr>
-      <td>${p.tname}</td>
-      <td><span class="unit-pill">${p.unit}</span></td>
-      <td>${p.date}</td>
+      <td>${esc(p.tname)}</td>
+      <td><span class="unit-pill">${esc(p.unit)}</span></td>
+      <td>${esc(p.date)}</td>
       <td class="color-green fw700">${fmt(p.amount)}</td>
-      <td>${p.method}</td>
+      <td>${esc(p.method)}</td>
     </tr>
   `).join("");
 }
@@ -255,14 +260,14 @@ function tenantCard(t) {
   const status  = getStatus(t);
   const arrCol  = arrears > 0 ? "var(--red)" : "var(--green)";
   return `
-    <div class="tenant-card" role="button" tabindex="0" data-action="open-detail" data-tenant-id="${t.id}">
+    <div class="tenant-card" role="button" tabindex="0" data-action="open-detail" data-tenant-id="${Number(t.id)}">
       <div class="tenant-card-header">
-        <div class="avatar">${initials(t.name)}</div>
+        <div class="avatar">${esc(initials(t.name))}</div>
         <div>
-          <div class="tenant-card-name">${t.name}</div>
-          <div class="tenant-card-sub">${t.property} · ${t.unit}</div>
+          <div class="tenant-card-name">${esc(t.name)}</div>
+          <div class="tenant-card-sub">${esc(t.property)} · ${esc(t.unit)}</div>
         </div>
-        <span class="${statusBadgeClass(status)}" style="margin-left:auto">${status}</span>
+        <span class="${statusBadgeClass(status)}" style="margin-left:auto">${esc(status)}</span>
       </div>
       <div class="tenant-card-stats">
         <div><div class="ts-label">Monthly Rent</div><div class="ts-val">${fmt(t.rent)}</div></div>
@@ -289,16 +294,16 @@ function renderDetail() {
 
   // Header
   document.getElementById("detail-header").innerHTML = `
-    <div class="avatar-lg">${initials(t.name)}</div>
+    <div class="avatar-lg">${esc(initials(t.name))}</div>
     <div style="flex:1">
-      <div class="detail-name">${t.name}</div>
-      <div class="detail-sub">${t.property} · Unit ${t.unit}</div>
+      <div class="detail-name">${esc(t.name)}</div>
+      <div class="detail-sub">${esc(t.property)} · Unit ${esc(t.unit)}</div>
       <div class="detail-badges">
-        <span class="${statusBadgeClass(status)}">${status}</span>
-        <span class="badge badge-dark">Lease ends ${t.leaseEnd || "–"}</span>
+        <span class="${statusBadgeClass(status)}">${esc(status)}</span>
+        <span class="badge badge-dark">Lease ends ${esc(t.leaseEnd || "–")}</span>
       </div>
     </div>
-    <button type="button" class="btn-add" data-action="open-pay" data-tenant-id="${t.id}">+ Record Payment</button>
+    <button type="button" class="btn-add" data-action="open-pay" data-tenant-id="${Number(t.id)}">+ Record Payment</button>
   `;
 
   // T-cards
@@ -323,7 +328,7 @@ function renderDetail() {
   // Arrears banner
   document.getElementById("detail-arrears-banner").innerHTML = arrears > 0 ? `
     <div class="arrears-banner">
-      ⚠ ${t.name} has an outstanding balance of <strong>${fmt(arrears)}</strong>
+      ⚠ ${esc(t.name)} has an outstanding balance of <strong>${fmt(arrears)}</strong>
     </div>
   ` : "";
 
@@ -332,10 +337,10 @@ function renderDetail() {
     ? `<tr><td colspan="4" style="text-align:center;color:var(--dim);padding:24px">No payments recorded</td></tr>`
     : t.payments.map(p => `
         <tr>
-          <td>${p.date}</td>
+          <td>${esc(p.date)}</td>
           <td class="color-green fw700">${fmt(p.amount)}</td>
-          <td>${p.method}</td>
-          <td><span class="${paymentBadgeClass(p)}">${p.status}</span></td>
+          <td>${esc(p.method)}</td>
+          <td><span class="${paymentBadgeClass(p)}">${esc(p.status)}</span></td>
         </tr>
       `).join("");
 }
@@ -367,12 +372,12 @@ function renderTenantView() {
     <div class="t-card" style="border-top:3px solid #f59e0b">
       ${svgIcon("M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6").replace('stroke="currentColor"','stroke="#f59e0b"')}
       <div class="t-card-label">Unit</div>
-      <div class="t-card-val">${t.unit}</div>
+      <div class="t-card-val">${esc(t.unit)}</div>
     </div>
     <div class="t-card" style="border-top:3px solid #0ea5e9">
       ${svgIcon("M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z").replace('stroke="currentColor"','stroke="#0ea5e9"')}
       <div class="t-card-label">Lease Ends</div>
-      <div class="t-card-val">${t.leaseEnd || "–"}</div>
+      <div class="t-card-val">${esc(t.leaseEnd || "–")}</div>
     </div>
   `;
 
@@ -387,10 +392,10 @@ function renderTenantView() {
     ? `<tr><td colspan="4" style="text-align:center;color:var(--dim);padding:24px">No payments yet</td></tr>`
     : t.payments.map(p => `
         <tr>
-          <td>${p.date}</td>
+          <td>${esc(p.date)}</td>
           <td class="color-green fw700">${fmt(p.amount)}</td>
-          <td>${p.method}</td>
-          <td><span class="${paymentBadgeClass(p)}">${p.status}</span></td>
+          <td>${esc(p.method)}</td>
+          <td><span class="${paymentBadgeClass(p)}">${esc(p.status)}</span></td>
         </tr>
       `).join("");
 }

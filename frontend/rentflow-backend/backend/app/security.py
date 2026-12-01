@@ -17,6 +17,10 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
+# Verified against when the email is unknown, so response time doesn't reveal which emails exist
+DUMMY_PASSWORD_HASH = hash_password("not-a-real-password")
+
+
 def create_access_token(user_id: int, role: str) -> str:
     expires = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_expire_minutes)
     payload = {"sub": str(user_id), "role": role, "exp": expires}

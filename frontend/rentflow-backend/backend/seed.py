@@ -1,4 +1,6 @@
 """Create dev data matching the frontend's sample tenants.  Run:  python seed.py"""
+import os
+import secrets
 from datetime import date
 from decimal import Decimal
 
@@ -9,7 +11,8 @@ from app.database import Base, SessionLocal, engine
 from app.models import Payment, Role, Tenant, User
 from app.security import hash_password
 
-DEV_PASSWORD = "ChangeMe123!"   # development only
+# Set SEED_PASSWORD to choose one; otherwise a random password is generated and printed once
+DEV_PASSWORD = os.environ.get("SEED_PASSWORD") or secrets.token_urlsafe(12)
 
 SAMPLE = [
     ("Amara Osei", "A-101", "Sunset Apartments", 45000, "+254 712 000 101", "amara@email.com", date(2026, 12, 31),

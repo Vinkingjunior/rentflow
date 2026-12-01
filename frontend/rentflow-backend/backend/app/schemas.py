@@ -1,11 +1,14 @@
 import datetime as dt
+import re
 from decimal import Decimal
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 PaymentMethod = Literal["Bank Transfer", "Cash", "Card", "Mobile Money", "Cheque"]
+
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class CamelModel(BaseModel):
@@ -62,6 +65,21 @@ class TenantCreate(CamelModel):
     start_date: Optional[dt.date] = None
     # Optional: set to create a login for this tenant (needs an email too)
     password: Optional[str] = Field(None, min_length=8, max_length=72)
+
+    @field_validator("email")
+    @classmethod
+    def email_must_look_valid(cls, v: str) -> str:
+        if v and not _EMAIL_RE.match(v):
+            raise ValueError("Enter a valid email address")
+        return v
+
+    @field_validator("password")
+    @classmethod
+    def password_within_bcrypt_limit(cls, v: Optional[str]) -> Optional[str]:
+        # bcrypt only accepts 72 *bytes*; non-ASCII characters take more than one byte each
+        if v is not None and len(v.encode()) > 72:
+            raise ValueError("Password is too long (max 72 bytes; fewer characters if it has non-ASCII ones)")
+        return v
 
 
 class TenantOut(CamelModel):

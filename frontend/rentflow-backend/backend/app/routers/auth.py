@@ -7,15 +7,20 @@ from ..database import get_db
 from ..deps import get_current_user
 from ..models import User
 from ..schemas import LoginResponse, MeOut
-from ..security import create_access_token, verify_password
+from ..ratelimit import RateLimiter, rate_limit
+from ..security import DUMMY_PASSWORD_HASH, create_access_token, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+login_limiter = RateLimiter(max_calls=10, window_seconds=60)  # per client IP
 
-@router.post("/login", response_model=LoginResponse)
+
+@router.post("/login", response_model=LoginResponse, dependencies=[Depends(rate_limit(login_limiter))])
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == form.username.strip().lower()))
-    if user is None or not verify_password(form.password, user.password_hash):
+    # Always run a bcrypt check (against a dummy hash if the email is unknown) to avoid a timing leak
+    password_ok = verify_password(form.password, user.password_hash if user else DUMMY_PASSWORD_HASH)
+    if user is None or not password_ok:
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
             "Invalid email or password",
