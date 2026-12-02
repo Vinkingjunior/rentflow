@@ -304,6 +304,7 @@ function renderDetail() {
       </div>
     </div>
     <button type="button" class="btn-add" data-action="open-pay" data-tenant-id="${Number(t.id)}">+ Record Payment</button>
+    <button type="button" class="btn-add" style="margin-left:10px;background:var(--red)" data-action="delete-tenant" data-tenant-id="${Number(t.id)}">Remove Tenant</button>
   `;
 
   // T-cards
@@ -525,6 +526,23 @@ async function submitAddTenant() {
   renderTenants();
 }
 
+async function deleteTenant(id) {
+  const t = tenants.find(x => x.id === id);
+  if (!t) return;
+  if (!confirm(`Remove ${t.name} (Unit ${t.unit})? This cannot be undone.`)) return;
+
+  try {
+    await api(`/tenants/${id}`, { method: "DELETE" });
+    await loadData();
+  } catch (ex) {
+    showToast(ex.message, "error");
+    return;
+  }
+
+  goBack();
+  showToast("Tenant removed");
+}
+
 //  Render All 
 function renderAll() {
   renderDashboard();
@@ -611,6 +629,7 @@ function bindEvents() {
     if (action === "go-back") goBack();
     if (action === "open-pay") openPayModal(parseTenantId(el.dataset.tenantId));
     if (action === "open-detail") openDetail(Number(el.dataset.tenantId));
+    if (action === "delete-tenant") deleteTenant(Number(el.dataset.tenantId));
     if (action === "set-filter") setFilter(el.dataset.filter, el.dataset.bar);
   });
 
